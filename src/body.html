@@ -1,0 +1,41 @@
+<div id="app">
+<canvas id="c" aria-label="ساحة اللعب"></canvas>
+
+<div class="screen" id="boot">
+  <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="a" cx="50" cy="50" r="42"/><circle class="b" cx="50" cy="50" r="31"/><circle cx="50" cy="50" r="7" fill="#eefdf9"/></svg>
+  <h1 class="logo" dir="ltr">Line Trap</h1>
+  <div class="bar" id="bootbar"><i></i></div>
+  <p id="bootmsg" aria-live="polite">نشعل الأضواء</p>
+  <button class="go" id="enter" hidden>ادخل الأعماق</button>
+</div>
+
+<div id="hub" hidden>
+  <header id="top" class="pad">
+    <button class="ava" id="topava" aria-label="الملف الشخصي"></button>
+    <div id="who"><b></b><span></span><div class="bar"><i></i></div></div>
+    <div class="chip" title="اللآلئ"><i class="pearl"></i><span id="pearls">0</span></div>
+  </header>
+  <main id="page" class="pad"></main>
+  <nav id="tabs"></nav>
+</div>
+
+<div id="hud" hidden>
+  <div id="xp"><i></i><div class="pad"><span id="xplv">المستوى 1</span><span id="xppct">0%</span></div></div>
+  <div class="row1 pad">
+    <div class="side"><div id="score">0</div><div id="hearts"></div></div>
+    <div id="timer"></div>
+    <button class="ib" id="pause" aria-label="إيقاف مؤقت"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="build" class="pad"></div>
+</div>
+<div id="skills" class="pad" hidden></div>
+<div id="toasts"></div>
+<div id="banner" role="status" hidden></div>
+<div id="coach" hidden><p id="coachtext" aria-live="polite"></p><button class="ghost" id="coachskip">تخطَّ التعليم</button></div>
+
+<div class="screen shade pad" id="level" hidden><h2>اختر قوة</h2><p id="slots"></p><div id="cards"></div><div class="btns"><button class="ghost" id="reroll" hidden></button><button class="ghost" id="lskills">مهاراتي</button></div></div>
+<div class="screen shade pad" id="paused" hidden><h2>استراحة</h2><div id="pmini"></div><button class="go" id="resume">أكمل</button><button class="ghost wide" id="pskills">الدليل: المهارات والكائنات</button><button class="ghost wide danger" id="quit">أنهِ الجولة</button></div>
+<div class="screen shade pad" id="sheet" hidden><div class="seg" id="sheetseg"></div><div class="wrap" id="sheetbody"></div><button class="go" id="sheetx">رجوع</button></div>
+<div class="screen shade pad" id="over" hidden><h2 id="overtitle"></h2><p id="near"></p><div class="stats four" id="ostats" style="max-width:520px"></div><div class="panel" id="reward" style="max-width:520px"></div><button class="go" id="again">غوصة أخرى</button><button class="ghost" id="share">شارك نتيجتك</button><button class="ghost" id="home">الصفحة الرئيسية</button></div>
+<div class="screen shade pad" id="ask" role="dialog" aria-modal="true" aria-labelledby="asktitle" hidden><div class="panel modal"><h2 id="asktitle"></h2><p id="asktext"></p><textarea id="askbox" rows="4" dir="auto" aria-label="الرمز" hidden></textarea><button class="go danger" id="askyes"></button><button class="ghost" id="askno">إلغاء</button></div></div>
+</div>

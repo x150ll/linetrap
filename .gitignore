@@ -1,0 +1,13 @@
+dist/
+page.html
+*.png
+!static/*.png
+*.zip
+*.tgz
+node_modules/
+src.v*/
+static.v*/
+build.v*.py
+build.js
+*.js.bak
+t/
