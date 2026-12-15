@@ -1,21 +1,27 @@
-MIT License
+Line Trap
+Copyright (c) 2026 x150ll. All rights reserved.
 
-Copyright (c) 2026 x150ll
+This repository and everything in it (source code, game design, text,
+artwork, screenshots, and builds), except the third-party assets listed in
+THIRD_PARTY.md, are the exclusive property of x150ll.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You MAY:
+  - play the game at https://linetrap.pages.dev;
+  - view the source code for personal reference and learning.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You MAY NOT, without prior written permission from the owner:
+  - copy, reproduce, or redistribute the source code or any part of the game;
+  - modify the game or create derivative works from it;
+  - host, publish, or sell the game or any copy or derivative of it;
+  - use the Line Trap name, logo, or artwork;
+  - remove or alter this notice.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Third-party assets (icons, sound effects, music, fonts) remain under their own
+licenses, described in THIRD_PARTY.md. Nothing in this notice restricts the
+rights those licenses grant you for those assets.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE MAXIMUM
+EXTENT PERMITTED BY LAW, THE OWNER IS NOT LIABLE FOR ANY CLAIM OR DAMAGES
+ARISING FROM ITS USE.
+
+Permission requests: https://t.me/x150ll

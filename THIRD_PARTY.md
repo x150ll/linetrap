@@ -1,6 +1,6 @@
 # Third-party assets
 
-The MIT license in `LICENSE` covers the game code and original artwork only.
+The license in `LICENSE` (all rights reserved) covers the game code and original artwork only.
 The assets below keep their own licenses.
 
 | Asset | Source | Author | License |

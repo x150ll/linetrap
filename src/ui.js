@@ -30,6 +30,17 @@ function hudTick(){
 function show(s){
   state=s; for(const id of ['boot','hub','level','paused','over'])$(id).hidden=s!==id; $('sheet').hidden=true; $('about').hidden=true; if(s!=='play')$('banner').hidden=true; $('toasts').classList.toggle('low',s==='level'||s==='paused'); if(s==='hub'||s==='over'){$('banner').hidden=true; $('coach').hidden=true}
   $('hud').hidden=$('skills').hidden=!(s==='play'||s==='paused'||s==='level'); drawing=false; pid=null; keys.clear();
+  if(updateReady&&(s==='hub'||s==='over'))applyUpdate();
+}
+/* updates: when a new service worker takes over, reload at the next safe screen (never mid-run) */
+let updateReady=false, reloading=false;
+function applyUpdate(){if(reloading)return; reloading=true; try{location.reload()}catch(e){reloading=false}}
+if(PWA&&'serviceWorker' in navigator){
+  let had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!had){had=true;return} updateReady=true; if(state==='hub'||state==='over'||state==='boot')applyUpdate()});
+  const check=()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  setInterval(()=>{if(!document.hidden)check()},30*60*1000);
 }
 function buildSkills(){
   $('skills').innerHTML=['pulse','frost','vortex'].filter(sk).map(k=>`<button class="act" data-k="${k}" aria-label="${ACTIVE[k].n}"><span>${svg(ICON[k])}</span></button>`).join('');
