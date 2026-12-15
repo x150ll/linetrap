@@ -11,3 +11,11 @@ build.v*.py
 build.js
 *.js.bak
 t/
+# local scratch / unused files
+/d.js
+/e.js
+/t*.js
+/index.html
+/test.html
+/audio/sfx/*.mp3
+/audio/music/*.mp3
