@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Line Trap</title>
+<meta name="description" content="ارسم بإصبعك حلقة من الضوء، وفجّر كائنات الأعماق، واجمع القوى، واهزم الزعماء. لعبة عربية مجانية تعمل في المتصفح وبلا إنترنت.">
+<link rel="canonical" href="https://linetrap.pages.dev/">
+<meta name="theme-color" content="#03131a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Line Trap">
+<meta property="og:title" content="Line Trap">
+<meta property="og:description" content="ارسم بإصبعك حلقة من الضوء، وفجّر كائنات الأعماق، واجمع القوى، واهزم الزعماء. لعبة عربية مجانية تعمل في المتصفح وبلا إنترنت.">
+<meta property="og:url" content="https://linetrap.pages.dev/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://linetrap.pages.dev/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="حلقة ضوئية تحيط بكائنات بحرية متوهجة">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Line Trap">
+<meta name="twitter:description" content="ارسم بإصبعك حلقة من الضوء، وفجّر كائنات الأعماق، واجمع القوى، واهزم الزعماء. لعبة عربية مجانية تعمل في المتصفح وبلا إنترنت.">
+<meta name="twitter:image" content="https://linetrap.pages.dev/og.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Line Trap">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<canvas id="c" aria-label="ساحة اللعب"></canvas>
+
+<div class="screen" id="boot">
+  <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="a" cx="50" cy="50" r="42"/><circle class="b" cx="50" cy="50" r="31"/><circle cx="50" cy="50" r="7" fill="#eefdf9"/></svg>
+  <h1 class="logo" dir="ltr">Line Trap</h1>
+  <div class="bar" id="bootbar"><i></i></div>
+  <p id="bootmsg" aria-live="polite">نشعل الأضواء</p>
+  <button class="go" id="enter" hidden>ادخل الأعماق</button>
+</div>
+
+<div id="hub" hidden>
+  <header id="top" class="pad">
+    <button class="ava" id="topava" aria-label="الملف الشخصي"></button>
+    <div id="who"><b></b><span></span><div class="bar"><i></i></div></div>
+    <div class="chip" title="اللآلئ"><i class="pearl"></i><span id="pearls">0</span></div>
+  </header>
+  <main id="page" class="pad"></main>
+  <nav id="tabs"></nav>
+</div>
+
+<div id="hud" hidden>
+  <div id="xp"><i></i><div class="pad"><span id="xplv">المستوى 1</span><span id="xppct">0%</span></div></div>
+  <div class="row1 pad">
+    <div class="side"><div id="score">0</div><div id="hearts"></div></div>
+    <div id="timer"></div>
+    <button class="ib" id="pause" aria-label="إيقاف مؤقت"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="build" class="pad"></div>
+</div>
+<div id="skills" class="pad" hidden></div>
+<div id="toasts"></div>
+<div id="banner" role="status" hidden></div>
+<div id="coach" hidden><p id="coachtext" aria-live="polite"></p><button class="ghost" id="coachskip">تخطَّ التعليم</button></div>
+
+<div class="screen shade pad" id="level" hidden><h2>اختر قوة</h2><p id="slots"></p><div id="cards"></div><div class="btns"><button class="ghost" id="reroll" hidden></button><button class="ghost" id="lskills">مهاراتي</button></div></div>
+<div class="screen shade pad" id="paused" hidden><h2>استراحة</h2><div id="pmini"></div><button class="go" id="resume">أكمل</button><button class="ghost wide" id="pskills">الدليل: المهارات والكائنات</button><button class="ghost wide danger" id="quit">أنهِ الجولة</button></div>
+<div class="screen shade pad" id="sheet" hidden><div class="seg" id="sheetseg"></div><div class="wrap" id="sheetbody"></div><button class="go" id="sheetx">رجوع</button></div>
+<div class="screen shade pad" id="about" hidden><div class="wrap" id="aboutbody"></div></div>
+<div class="screen shade pad" id="over" hidden><h2 id="overtitle"></h2><p id="near"></p><div class="stats four" id="ostats" style="max-width:520px"></div><div class="panel" id="reward" style="max-width:520px"></div><button class="go" id="again">غوصة أخرى</button><button class="ghost" id="share">شارك نتيجتك</button><button class="ghost" id="home">الصفحة الرئيسية</button></div>
+<div class="screen shade pad" id="ask" role="dialog" aria-modal="true" aria-labelledby="asktitle" hidden><div class="panel modal"><h2 id="asktitle"></h2><p id="asktext"></p><textarea id="askbox" rows="4" dir="auto" aria-label="الرمز" hidden></textarea><button class="go danger" id="askyes"></button><button class="ghost" id="askno">إلغاء</button></div></div>
+</div>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
