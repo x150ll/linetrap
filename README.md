@@ -1,9 +1,18 @@
 <div dir="rtl" align="right">
 
-<h1 align="center">Line Trap</h1>
+<p align="center"><img src="docs/banner.png" alt="Line Trap" width="100%"></p>
+
 <p align="center"><b>ارسم حلقة. فجّر السلسلة. لا تتوقف.</b></p>
 <p align="center">لعبة أركيد عربية بإصبع واحد في أعماق بحر مضيئة، تلعبها من المتصفح أو من شاشة هاتفك الرئيسية.</p>
-<p align="center"><a href="https://linetrap.pages.dev"><b>العب الآن: linetrap.pages.dev</b></a></p>
+
+<p align="center"><a href="https://linetrap.pages.dev"><img src="docs/play.png" alt="العب الآن" width="380"></a></p>
+
+<p align="center">
+<img src="docs/shot-play.png" alt="اللعب" width="23%">
+<img src="docs/shot-power.png" alt="اختيار القوى" width="23%">
+<img src="docs/shot-boss.png" alt="الزعيم" width="23%">
+<img src="docs/shot-home.png" alt="الرئيسية" width="23%">
+</p>
 
 ---
 
@@ -52,6 +61,13 @@
 - **69 إنجازاً** تكافئك على التحديات الصغيرة والكبيرة.
 - **الملف الشخصي:** اسمك وشكلك وسجل أفضل جولاتك.
 
+## لقطات
+
+<p align="center">
+<img src="docs/shot-skills.png" alt="شجرة المهارات" width="30%">
+<img src="docs/shot-guide.png" alt="كتاب الكائنات" width="30%">
+</p>
+
 ## الدليل داخل اللعبة
 
 من قائمة الإيقاف المؤقت اضغط **«الدليل: المهارات والكائنات»** لترى:
@@ -91,6 +107,10 @@
 
 ---
 
-<p align="center">Line Trap</p>
+## الترخيص
+
+الكود والتصميم الأصلي برخصة [MIT](LICENSE). الشعارات والأصوات والخطوط لأصحابها برخصها الخاصة، وتفاصيلها في [THIRD_PARTY.md](THIRD_PARTY.md).
+
+<p align="center">صُنعت بحب للاعبين العرب · <a href="https://t.me/x150ll">Telegram</a> · <a href="https://www.tiktok.com/@x150ll">TikTok</a></p>
 
 </div>

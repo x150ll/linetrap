@@ -19,3 +19,4 @@ t/
 /test.html
 /audio/sfx/*.mp3
 /audio/music/*.mp3
+!docs/*.png
