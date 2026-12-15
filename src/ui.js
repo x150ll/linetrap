@@ -28,7 +28,7 @@ function hudTick(){
   for(const b of $('skills').querySelectorAll('button')){const a=b.dataset.k, v=Math.round(100*(1-clamp(G.cd[a]/ACTIVE[a].cd(),0,1))); if(b._v!==v){b._v=v;b.style.setProperty('--p',v);b.classList.toggle('ready',v===100)}}
 }
 function show(s){
-  state=s; for(const id of ['boot','hub','level','paused','over'])$(id).hidden=s!==id; $('sheet').hidden=true; if(s!=='play')$('banner').hidden=true; $('toasts').classList.toggle('low',s==='level'||s==='paused'); if(s==='hub'||s==='over'){$('banner').hidden=true; $('coach').hidden=true}
+  state=s; for(const id of ['boot','hub','level','paused','over'])$(id).hidden=s!==id; $('sheet').hidden=true; $('about').hidden=true; if(s!=='play')$('banner').hidden=true; $('toasts').classList.toggle('low',s==='level'||s==='paused'); if(s==='hub'||s==='over'){$('banner').hidden=true; $('coach').hidden=true}
   $('hud').hidden=$('skills').hidden=!(s==='play'||s==='paused'||s==='level'); drawing=false; pid=null; keys.clear();
 }
 function buildSkills(){
@@ -87,6 +87,34 @@ function mine(){
   if(act.length)h+='<h3>أزرارك</h3>'+act.map(a=>`<div class="panel row"><div class="badge">${svg(ICON[a])}</div><div class="grow"><b>${ACTIVE[a].n}</b><small>${BRANCH[0][1].find(n=>n[0]===a)[2].split('.')[0]}. تتجدد كل ${ACTIVE[a].cd()} ثانية</small></div></div>`).join('');
   return h;
 }
+/* ---- about / privacy / credits ---- */
+const BRANDS={
+  tiktok:'<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.3 2.4 1.7 4 4.1 4.2v3.3c-1.5.1-2.9-.4-4.1-1.2v6.2c0 3.2-2.4 5.7-5.7 5.7a5.6 5.6 0 0 1-.9-11.1v3.4a2.3 2.3 0 1 0 2.2 2.3V3z"/></svg>',
+  telegram:'<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 2.8 11.4c-1.3.5-1.2 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.8.8s.6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.2-.5-1.8-1.5-1.3zM9 14l9.5-6c.4-.3.8-.1.5.2l-7.9 7.1-.3 3.3z"/></svg>'};
+const LINKS=[['tiktok','TikTok','https://www.tiktok.com/@x150ll'],['telegram','Telegram','https://t.me/x150ll']];
+const CREDITS=[['الشعارات','Game-icons.net','Lorc, Delapouite','CC BY 3.0','https://game-icons.net'],
+ ['المؤثرات الصوتية','SFX Kit','Wyzowl','CC0',''],['الموسيقى','HoliznaCC0, Komiku','','CC0',''],['الخطوط','Alexandria, Lalezar','Fontsource','OFL','']];
+const PRIVACY=[['لا حساب ولا تسجيل','تلعب دون إنشاء حساب أو إدخال بريد أو رقم هاتف.'],
+ ['ما يُحفظ على جهازك','اسمك وشارتك ونتائجك ومشترياتك وإعداداتك. تُحفظ في ذاكرة متصفحك على جهازك فقط، ولا تصلنا ولا تُرسل إلى أي خادم.'],
+ ['لا تتبّع ولا إعلانات','لا نستخدم أدوات تحليل أو ملفات تعريف ارتباط للتتبع أو إعلانات أو مشاركة بيانات مع أطراف أخرى.'],
+ ['العمل بلا إنترنت','عند التثبيت يحفظ المتصفح ملفات اللعبة (الصور والأصوات والخطوط) لتعمل دون اتصال.'],
+ ['مشاركة نتيجتك','صورة النتيجة تُصنع على جهازك. لا تخرج إلا إذا اخترت أنت المشاركة عبر تطبيق تختاره.'],
+ ['الروابط الخارجية','أزرار تيك توك وتيليغرام تفتح مواقع أخرى لها سياساتها الخاصة، ولا نتحكم بها.'],
+ ['سجلات الاستضافة','قد تحتفظ شركة الاستضافة بسجلات تقنية عامة عند زيارة الموقع (مثل عنوان الشبكة ونوع المتصفح) وفق سياستها، ولا نصل إلى بيانات اللعبة من خلالها.'],
+ ['حذف بياناتك','من الإعدادات اختر «مسح التقدم»، أو امسح بيانات الموقع من متصفحك. يحذف هذا كل ما حفظناه على جهازك. صدّر تقدمك قبل ذلك إن أردت الاحتفاظ به.'],
+ ['الأطفال','اللعبة لا تجمع بيانات من أحد، ومنهم الأطفال.'],
+ ['التغييرات','إن تغيّرت هذه السياسة فسيظهر تاريخ التحديث أدناه.']];
+function aboutPage(v){
+  const back=`<button class="go" id="aboutx">رجوع</button>`;
+  if(v==='privacy')return `<h2>سياسة الخصوصية</h2><p>باختصار: لعبتك وبياناتك عندك أنت.</p>`+PRIVACY.map(([t,d])=>`<div class="panel"><b>${t}</b><small>${d}</small></div>`).join('')+`<small class="mute">آخر تحديث: 15 ديسمبر 2026 · <span dir="ltr">Line Trap ${VERSION}</span></small><button class="ghost wide" data-about="main">رجوع إلى عن اللعبة</button>`;
+  if(v==='credits')return `<h2>الحقوق والمصادر</h2><p>شكراً لكل من شارك أعماله بحرية.</p>`+CREDITS.map(([k,n,a,l,u])=>`<div class="panel row"><div class="grow"><small class="mute">${k}</small><b dir="ltr">${n}</b>${a?`<small dir="ltr">${a}</small>`:''}</div><span class="lic" dir="ltr">${l}</span>${u?`<a class="ghost sm" href="${u}" target="_blank" rel="noopener noreferrer">الموقع</a>`:''}</div>`).join('')+`<small class="mute">شعارات القوى مأخوذة من <span dir="ltr">Game-icons.net</span> وتتطلب رخصتها ذكر المؤلفين، وقد ذُكروا أعلاه. حقوق الأعمال الأخرى لأصحابها.</small><button class="ghost wide" data-about="main">رجوع إلى عن اللعبة</button>`;
+  return `<h1 class="logo" dir="ltr">Line Trap</h1><p dir="ltr" class="mute">Version ${VERSION}</p><p>ارسم الضوء، أغلق الحلقة، وانزل أعمق. لعبة أركيد عربية بإصبع واحد.</p>
+    <div class="panel dev"><small class="mute">المطوّر</small><b dir="ltr">@x150ll</b><div class="socials">${LINKS.map(([k,n,u])=>`<a class="soc" href="${u}" target="_blank" rel="noopener noreferrer" aria-label="${n}">${BRANDS[k]}<span>${n}</span></a>`).join('')}</div></div>
+    <button class="ghost wide" data-about="privacy">سياسة الخصوصية</button><button class="ghost wide" data-about="credits">الحقوق والمصادر</button>
+    <small class="mute">صُنعت بحب للاعبين العرب</small>`;
+}
+function about(v='main'){$('about').hidden=false; $('toasts').innerHTML=''; $('aboutbody').innerHTML=aboutPage(v)+(v==='main'?'<button class="go" id="aboutx">رجوع</button>':''); $('about').scrollTop=0}
+$('about').onclick=e=>{const b=e.target.closest('button'); if(!b)return; if(b.dataset.about){snd.tab();about(b.dataset.about)} else if(b.id==='aboutx'){snd.ui();$('about').hidden=true}};
 function beasts(){
   const keys=Object.keys(BEASTS), known=keys.filter(k=>(SV.seen[k]||0)>3).length;
   return `<p>اكتشفت ${known} من ${keys.length}. ينكشف الكائن بعد أن تقابله أكثر من ثلاث مرات.</p>`+keys.map(k=>{const n=SV.seen[k]||0, open=n>3;
@@ -202,7 +230,7 @@ const PAGES={
     <div class="panel row"><div class="grow"><b>حفظ احتياطي</b><small>تقدمك محفوظ في هذا الجهاز فقط</small></div><button class="ghost" data-export>تصدير</button><button class="ghost" data-import>استعادة</button></div>
     <div class="panel row"><div class="grow"><b>التعليم</b><small>يظهر في غوصتك القادمة</small></div><button class="ghost" data-tut>أعده</button></div>
     ${PWA&&!standalone()?'<div class="panel row"><div class="grow"><b>التثبيت</b><small>تعمل بلا إنترنت وتفتح بملء الشاشة</small></div><button class="ghost" data-install>ثبّت</button></div>':''}
-    <h3>عن اللعبة</h3><div class="panel about"><small dir="ltr">Line Trap ${VERSION}</small><small>الخصوصية: لا حساب ولا تتبّع ولا إعلانات. اللعبة لا ترسل أي بيانات، وتقدمك يبقى في جهازك.</small><small>الشعارات: <span dir="ltr">Game-icons.net</span> لـ <span dir="ltr">Lorc, Delapouite</span> ومساهميه، برخصة <span dir="ltr">CC BY 3.0</span>.</small><small>المؤثرات: <span dir="ltr">SFX Kit (Wyzowl)</span>. الموسيقى: <span dir="ltr">HoliznaCC0, Komiku</span>. برخصة <span dir="ltr">CC0</span>.</small><small>الخطوط: <span dir="ltr">Alexandria, Lalezar</span> برخصة <span dir="ltr">OFL</span>.</small></div></div>`}
+    <h3>عن اللعبة</h3><div class="panel row"><div class="grow"><b dir="ltr">Line Trap ${VERSION}</b><small>المطوّر والخصوصية والحقوق</small></div><button class="ghost" data-about="main">افتح</button></div></div>`}
 };
 function page(){
   const el=$('page'), top=el.scrollTop; topbar(); el.innerHTML=PAGES[tab](); el.classList.toggle('shade2',tab!=='home'); el.scrollTop=top;
@@ -215,6 +243,7 @@ $('topava').onclick=()=>hub('me');
 $('page').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const d=b.dataset;
   if('play' in d)start();
   else if('install' in d){snd.ui();install()}
+  else if(d.about){snd.ui();about(d.about)}
   else if('export' in d){snd.ui();exportSave()}
   else if('import' in d){snd.ui();importSave()}
   else if('tut' in d){SV.tut=0;save();snd.ui();toast('التعليم','يبدأ مع غوصتك القادمة')}
@@ -242,7 +271,7 @@ const lift=e=>{if(e.pointerId===pid){release();pid=null;drawing=false}};
 cv.addEventListener('pointerup',lift); cv.addEventListener('pointercancel',lift); cv.addEventListener('lostpointercapture',lift);
 addEventListener('blur',()=>{pid=null;drawing=false;keys.clear()});
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return; if(e.key.startsWith('Arrow')&&state==='play'){keys.add(e.key);e.preventDefault()} if(e.code==='KeyQ')cast('pulse'); if(e.code==='KeyW')cast('frost'); if(e.code==='KeyE')cast('vortex');
-  if(e.key==='Escape'){if(!$('ask').hidden){$('ask').hidden=true} else if(!$('sheet').hidden)$('sheet').hidden=true; else if(state==='play')pauseRun();else if(state==='paused')$('resume').click()}});
+  if(e.key==='Escape'){if(!$('ask').hidden){$('ask').hidden=true} else if(!$('about').hidden)$('about').hidden=true; else if(!$('sheet').hidden)$('sheet').hidden=true; else if(state==='play')pauseRun();else if(state==='paused')$('resume').click()}});
 addEventListener('keyup',e=>{keys.delete(e.key);if(!keys.size&&pid===null)drawing=false});
 
 /* ---------- loop & boot ---------- */

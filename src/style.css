@@ -148,7 +148,20 @@ svg.up{fill:currentColor;flex:none;width:100%;height:100%}
 #coach p{color:var(--foam);font-weight:800;font-size:15px;max-width:none}
 #coach button{pointer-events:auto;padding:6px 16px;font-size:12px}
 #askbox{width:100%;background:var(--abyss);color:var(--foam);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace;resize:none;user-select:text;-webkit-user-select:text;word-break:break-all}
-.about small{display:block;color:var(--mute);font-size:12px;line-height:1.9;margin-bottom:6px}
+#aboutbody .panel small{display:block;color:var(--mute);font-size:13px;line-height:1.8}
+#about{background:var(--abyss)}
+#aboutbody{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(520px,100%)}
+#aboutbody h2{font:400 32px var(--shout);color:var(--aqua)}
+#aboutbody .panel b{display:block;font-size:15px;margin-bottom:2px}
+.mute{color:var(--mute);font-size:12px;line-height:1.8}
+.dev{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px}
+.dev b{font:400 28px var(--shout);color:var(--gold)}
+.socials{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.soc{display:flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--line);border-radius:14px;background:var(--abyss);color:var(--foam);text-decoration:none;font-weight:800;font-size:14px;min-width:132px;justify-content:center}
+.soc:hover,.soc:focus-visible{border-color:var(--aqua)}
+.brand{width:22px;height:22px;fill:currentColor;flex:none}
+.lic{font:800 12px var(--ui);border:1px solid var(--line);border-radius:10px;padding:4px 10px;color:var(--gold);flex:none}
+a.ghost{color:inherit;text-decoration:none;display:inline-block}.ghost.sm{padding:6px 14px;font-size:12px;flex:none}
 @media (max-width:620px){.card{flex-basis:100%;max-width:400px;padding:10px 12px;gap:7px}#level{gap:10px;justify-content:safe center}#level h2{font-size:28px}.card .ub.big{width:48px;height:48px;padding:6px}.go.big{font-size:36px;padding:16px 66px}}
 @keyframes rise{from{translate:0 24px;opacity:0}}
 #toasts{position:absolute;top:118px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:11}
