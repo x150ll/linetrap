@@ -851,6 +851,7 @@ function show(s){
   state=s; for(const id of ['boot','hub','level','paused','over'])$(id).hidden=s!==id; $('sheet').hidden=true; $('about').hidden=true; if(s!=='play')$('banner').hidden=true; $('toasts').classList.toggle('low',s==='level'||s==='paused'); if(s==='hub'||s==='over'){$('banner').hidden=true; $('coach').hidden=true}
   $('hud').hidden=$('skills').hidden=!(s==='play'||s==='paused'||s==='level'); drawing=false; pid=null; keys.clear();
   if(s==='hub'||s==='over')dropRun();
+  if(s==='level')$('coach').hidden=true;
   if(s==='hub'){DAILY=false;Math.random=REAL_RANDOM}
   if(updateReady&&(s==='hub'||s==='over'))applyUpdate();
 }
@@ -1097,7 +1098,9 @@ const achRow=([id,n,d,key,goal,rw])=>{const done=SV.ach[id], v=Math.min(goal,Mat
   return `<div class="panel row ${done?'done':''}"><div class="badge">${svg(done?ICON.check:ICON.cup)}</div><div class="grow"><b>${n}</b><small>${d}</small>${done?'':`<div class="bar gold" style="height:5px"><i style="transform:scaleX(${v/goal})"></i></div>`}</div><div class="num">${done?'تم':rw+'<i class="pearl"></i>'}</div></div>`};
 const PAGES={
   home(){const st={...SV.stats,...derived()}, next=ACH.filter(a=>!SV.ach[a[0]]).sort((a,b)=>(st[b[3]]||0)/b[4]-(st[a[3]]||0)/a[4]).slice(0,2), s=SV.stats;
-    return `<div class="wrap home"><div><h1 class="logo" dir="ltr">Line Trap</h1><p>ارسم الضوء، أغلق الحلقة، وانزل أعمق.</p></div>
+    const sn=liveStreak();
+    return `<div class="wrap home"><div class="hero"><h1 class="logo" dir="ltr">Line Trap</h1><p>ارسم الضوء، أغلق الحلقة، وانزل أعمق.</p>
+        <div class="chips">${sn?`<span class="hot">${svg(ICON.flame)}${sn} ${sn===1?'يوم':'أيام'}</span>`:''}<span>${svg(ICON.trophy||ICON.cup)}${s.bestScore.toLocaleString('en')}</span><span>أعمق نقطة: ${DEPTHS[SV.maxDepth][0]}</span></div></div>
       <div class="seg">${Object.entries(MODES).map(([k,[n]])=>`<button data-mode="${k}" aria-pressed="${SV.mode===k}">${n}</button>`).join('')}</div><p>${MODES[SV.mode][1]}</p>
       <button class="go big" data-play>غوص</button>
       <button class="ghost prepbtn" data-prep><b>${DEPTHS[SV.depth][0]}</b><span>${SV.mods.length?SV.mods.length+' مخاطر · ':''}لآلئ ×${(depthCfg(SV.depth).pearls*modPearls(SV.mods)).toFixed(2).replace(/\.?0+$/,'')}</span><em>تهيئة الجولة</em></button>
@@ -1149,7 +1152,7 @@ function page(){
 }
 function hub(t='home'){tab=t; show('hub'); paintBg(); $('toasts').innerHTML=''; page(); $('page').scrollTop=0}
 function wipe(){SV=blank();save();try{localStorage.removeItem('best')}catch(_){}volumes();hub();toast('مُسح التقدم','بداية جديدة')}
-$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]'); if(b){snd.tab(); hub(b.dataset.tab)}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]'); if(b){snd.tab(); const same=b.dataset.tab===tab; hub(b.dataset.tab); if(!same){const p=$('page'); p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter')}}};
 $('topava').onclick=()=>hub('me');
 $('page').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const d=b.dataset;
   if('play' in d)start();
