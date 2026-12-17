@@ -9,7 +9,7 @@ const KEY='linetrap-save', OLDKEY='halqa-save';
 const blank=()=>({name:'غوّاص',ava:0,xp:0,pearls:0,skills:{},ach:{},hist:[],divers:{0:1},diver:0,mode:'dive',found:{},seen:{},tut:0,
   stats:{runs:0,kills:0,loops:0,bestScore:0,bestLoop:0,bestTime:0,time:0,bosses:0,maxCombo:0,maxLevel:1,fusions:0,b0:0,b1:0,b2:0,b3:0,b4:0,b5:0,b6:0,b7:0,elites:0,depthBoss:0,dailies:0,missions:0,chests:0,items:0,rushBest:0,bossBest:0},
   opts:{music:60,sfx:80,shake:true,sens:160},
-  depth:0,maxDepth:0,mods:[],used:{},skin:0,skins:{0:1},streak:{n:0,best:0,last:0,claimed:0},dq:{d:0,p:{},c:{},done:0,best:0,sc:0}});
+  depth:0,maxDepth:0,mods:[],used:{},skin:0,skins:{0:1},streak:{n:0,best:0,last:0,claimed:0},clk:{max:0,srv:0},dq:{d:0,p:{},c:{},done:0,best:0,sc:0}});
 const VERSION='1.2.0', SITE='https://linetrap.pages.dev';
 /* accept only well-formed values: the same path serves stored and imported saves */
 function hydrate(r){
@@ -23,6 +23,7 @@ function hydrate(r){
   s.depth=Math.min(5,num(r.depth))|0; s.maxDepth=Math.min(5,num(r.maxDepth))|0; if(s.depth>s.maxDepth)s.depth=s.maxDepth;
   s.mods=(Array.isArray(r.mods)?r.mods:[]).filter(k=>typeof k==='string'&&MODS.some(m=>m[0]===k)).slice(0,6);
   s.used=nums(r.used); s.skins={0:1,...nums(r.skins)}; s.skin=Math.min(SKINS.length-1,num(r.skin))|0; if(!s.skins[s.skin])s.skin=0;
+  const k=r.clk||{}; s.clk={max:num(k.max),srv:num(k.srv)};
   const t=r.streak||{}; s.streak={n:num(t.n),best:num(t.best),last:num(t.last),claimed:num(t.claimed)};
   const q=r.dq||{}; s.dq={d:num(q.d),p:nums(q.p),c:nums(q.c),done:num(q.done),best:num(q.best),sc:num(q.sc)};
   if(s.skills.start>2)s.skills.start=2; if(!s.divers[s.diver])s.diver=0;
@@ -151,7 +152,26 @@ const modPearls=l=>1+l.reduce((a,k)=>a+(MODS.find(m=>m[0]===k)||[0,0,0,0])[3],0)
 /* thread skins: a pearl sink with no effect on difficulty */
 const SKINS=[['ضوء','#3df0d0',0],['ذهب','#ffc65c',1500],['مرجان','#ff6f59',2500],['زمرد','#a5f08a',2500],['جليد','#d8f3ff',4000],['قوس قزح','rainbow',7000]];
 /* days, streaks and the daily dive */
-const dayId=(d=new Date())=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+/* trusted clock: the host's own Date header wins when online. Offline, the device clock may not go back,
+   and may not run more than 3 days past the last time the server confirmed the date. */
+const SRV={base:null,perf:0};
+const nowMs=()=>{
+  const dev=Date.now(); let t=dev;
+  if(SRV.base!==null)t=SRV.base+(performance.now()-SRV.perf); /* monotonic, so changing the device clock mid-session does nothing */
+  else{ const c=SV.clk; t=Math.max(dev,c.max,c.srv); if(c.srv)t=Math.min(t,c.srv+3*864e5) }
+  if(SV.clk.max<t&&SRV.base===null)SV.clk.max=t;
+  return t};
+const dayId=(d=new Date(nowMs()))=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+async function syncClock(){
+  try{
+    const r=await fetch('./?clk='+Date.now(),{method:'HEAD',cache:'no-store'}), h=r.headers.get('date');
+    const srv=h?new Date(h).getTime():NaN; if(!isFinite(srv))return false;
+    SRV.base=srv; SRV.perf=performance.now(); SV.clk.srv=srv; SV.clk.max=srv;
+    const id=dayId(), s=SV.streak;
+    if(s.last>id){ s.last=id; s.n=0; s.claimed=Math.min(s.claimed,id) } /* the device clock had run ahead of the real date */
+    return true;
+  }catch(_){return false}
+}
 const dayBefore=id=>{const d=new Date(Math.floor(id/10000),Math.floor(id/100)%100-1,id%100); d.setDate(d.getDate()-1); return dayId(d)};
 function seeded(seed){let a=seed>>>0||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const dailyPlan=id=>{const r=seeded(id*7+13), pick=a=>a.splice(Math.floor(r()*a.length),1)[0], pool=MODS.map(m=>m[0]);
@@ -880,7 +900,7 @@ const CREDITS=[['الشعارات','Game-icons.net','Lorc, Delapouite','CC BY 3.
 const PRIVACY=[['لا حساب ولا تسجيل','تلعب دون إنشاء حساب أو إدخال بريد أو رقم هاتف.'],
  ['ما يُحفظ على جهازك','اسمك وشارتك ونتائجك ومشترياتك وإعداداتك. تُحفظ في ذاكرة متصفحك على جهازك فقط، ولا تصلنا ولا تُرسل إلى أي خادم.'],
  ['لا تتبّع ولا إعلانات','لا نستخدم أدوات تحليل أو ملفات تعريف ارتباط للتتبع أو إعلانات أو مشاركة بيانات مع أطراف أخرى.'],
- ['التاريخ اليومي','التحدي اليومي وسلسلة الأيام يستخدمان تاريخ جهازك فقط، ولا يُرسل أي شيء إلى أي مكان.'],
+ ['التاريخ اليومي','للتأكد من التاريخ الصحيح في التحدي اليومي وسلسلة الأيام، تطلب اللعبة من موقعها نفسه الوقت الحالي (طلب عادي دون أي بيانات عنك). وبلا إنترنت تعتمد على ساعة جهازك ضمن حدود.'],
  ['العمل بلا إنترنت','عند التثبيت يحفظ المتصفح ملفات اللعبة (الصور والأصوات والخطوط) لتعمل دون اتصال.'],
  ['مشاركة نتيجتك','صورة النتيجة تُصنع على جهازك. لا تخرج إلا إذا اخترت أنت المشاركة عبر تطبيق تختاره.'],
  ['الروابط الخارجية','أزرار تيك توك وتيليغرام تفتح مواقع أخرى لها سياساتها الخاصة، ولا نتحكم بها.'],
@@ -1091,7 +1111,7 @@ $('again').onclick=()=>start(lastWasDaily); $('home').onclick=()=>{snd.ui();hub(
 $('pause').onclick=()=>{if(state==='play'){snd.ui();pauseRun()}};
 $('resume').onclick=()=>{initAudio();snd.ui();G.inv=Math.max(G.inv,.8);show('play')};
 $('quit').onclick=()=>ask('إنهاء الجولة؟','تُحفظ لآلئك ونتيجتك حتى الآن.','أنهِها',()=>end());
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')pauseRun();AC&&AC.suspend()}else AC&&AC.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')pauseRun();AC&&AC.suspend()}else{AC&&AC.resume(); syncClock().then(()=>{if(state==='hub')page()})}});
 
 /* ---------- input ---------- */
 let drawing=false,pid=null,lx=0,ly=0; const keys=new Set();
@@ -1122,6 +1142,7 @@ async function boot(){
   msg.textContent='نحمّل الأصوات'; await loadSfx(k=>set(.15+k*.55));
   msg.textContent='نرسم قاع المحيط'; ['#3df0d0','#ff6f59','#ffc65c','#6fb8ff','#ffffff','#ff4d6d','#a5f08a','#eefdf9','#7fe9e0'].forEach(glow); resize(); set(.85); await wait(250);
   msg.textContent='نوقظ الكائنات'; new ResizeObserver(resize).observe(cv); requestAnimationFrame(frame); set(1); await wait(350);
+  syncClock().then(()=>{try{save()}catch(_){}});
   msg.textContent='نصيحة: القوتان ذواتا اللون الواحد تندمجان في المستوى 2'; $('bootbar').hidden=true; $('enter').hidden=false;
 }
 $('enter').onclick=()=>{initAudio(); snd.enter(); hub()};
