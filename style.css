@@ -216,8 +216,6 @@ a.ghost{color:inherit;text-decoration:none;display:inline-block}.ghost.sm{paddin
 .panel.row .grow{flex:1;min-width:0}
 .skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
 .skin{background:var(--deep);border:2px solid var(--line);border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit}
-.skin i:first-child{display:block;width:44px;height:6px;border-radius:6px;background:var(--c);box-shadow:0 0 12px var(--c)}
-.skin i.rb{background:linear-gradient(90deg,#ff6f59,#ffc65c,#a5f08a,#3df0d0,#6fb8ff)}
 .skin b{font-size:12px}.skin span{font-size:11px;color:var(--mute);display:flex;gap:5px;align-items:center}
 .skin[aria-pressed=true]{border-color:var(--aqua);box-shadow:0 0 16px rgba(61,240,208,.45)}
 .over .note,#reward .note{margin-top:6px;color:var(--gold)}
@@ -264,3 +262,9 @@ h3::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradi
 }
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.go::after,.hero::before,.bar i{animation:none}}
+
+.skin{position:relative;padding:8px 4px 10px;gap:3px}
+.skin .costume{width:64px;height:64px;filter:drop-shadow(0 0 10px rgba(61,240,208,.35))}
+.skin small{font-size:10.5px;color:var(--mute);line-height:1.4;text-align:center;padding:0 4px}
+.skin[aria-pressed=true] .costume{filter:drop-shadow(0 0 14px rgba(61,240,208,.8))}
+p.mute{margin:-6px 0 2px;font-size:12.5px;color:var(--mute);text-align:right}
