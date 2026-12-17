@@ -36,11 +36,27 @@
 <canvas id="c" aria-label="ساحة اللعب"></canvas>
 
 <div class="screen" id="boot">
-  <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="a" cx="50" cy="50" r="42"/><circle class="b" cx="50" cy="50" r="31"/><circle cx="50" cy="50" r="7" fill="#eefdf9"/></svg>
-  <h1 class="logo" dir="ltr">Line Trap</h1>
-  <div class="bar" id="bootbar"><i></i></div>
-  <p id="bootmsg" aria-live="polite">نشعل الأضواء</p>
-  <button class="go" id="enter" hidden>ادخل الأعماق</button>
+  <div class="bk" aria-hidden="true"><i class="ray r1"></i><i class="ray r2"></i><i class="ray r3"></i><div class="bubs"></div></div>
+  <div class="bootmain">
+    <svg id="mark" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff7e6"/><stop offset="1" stop-color="#3df0d0"/></linearGradient>
+        <radialGradient id="mh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3df0d0" stop-opacity=".45"/><stop offset="1" stop-color="#3df0d0" stop-opacity="0"/></radialGradient></defs>
+      <circle class="halo" cx="60" cy="60" r="58" fill="url(#mh)"/>
+      <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(61,240,208,.14)" stroke-width="4"/>
+      <path id="loop" d="M60 14a46 46 0 1 1-.01 0" fill="none" stroke="url(#mg)" stroke-width="5" stroke-linecap="round"/>
+      <g class="jelly"><g fill="none" stroke="#eefdf9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(39 38) scale(1.5)"><path d="M5 13a9 8 0 0 1 18 0c-3-2-6 2-9 0s-6 2-9 0zM8 15c-2 4 1 6-1 9M14 15c-2 4 2 6 0 10M20 15c2 4-1 6 1 9"/></g></g>
+      <circle id="lhead" cx="60" cy="14" r="5.5" fill="#fff"/><circle id="lglow" cx="60" cy="14" r="13" fill="#3df0d0" opacity=".35"/>
+    </svg>
+    <h1 class="logo" dir="ltr">Line Trap</h1>
+    <p class="bsub">ارسم الضوء، أغلق الحلقة، وانزل أعمق.</p>
+  </div>
+  <div class="bootfoot">
+    <div class="pctrow"><span id="bootmsg" aria-live="polite">نشعل الأضواء</span><b id="bootpct" dir="ltr">0%</b></div>
+    <div class="bar" id="bootbar"><i></i></div>
+    <p id="boottip" class="tip"></p>
+    <button class="go" id="enter" hidden>ادخل الأعماق</button>
+    <small id="bootver" dir="ltr"></small>
+  </div>
 </div>
 
 <div id="hub" hidden>

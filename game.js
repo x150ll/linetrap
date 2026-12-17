@@ -10,7 +10,7 @@ const blank=()=>({name:'غوّاص',ava:0,xp:0,pearls:0,skills:{},ach:{},hist:[]
   stats:{runs:0,kills:0,loops:0,bestScore:0,bestLoop:0,bestTime:0,time:0,bosses:0,maxCombo:0,maxLevel:1,fusions:0,b0:0,b1:0,b2:0,b3:0,b4:0,b5:0,b6:0,b7:0,elites:0,depthBoss:0,dailies:0,missions:0,chests:0,items:0,rushBest:0,bossBest:0},
   opts:{music:60,sfx:80,shake:true,sens:160},
   depth:0,maxDepth:0,mods:[],used:{},skin:0,skins:{0:1},streak:{n:0,best:0,last:0,claimed:0},clk:{max:0,srv:0},dq:{d:0,p:{},c:{},done:0,best:0,sc:0,bonus:0,m:[]}});
-const VERSION='1.2.0', SITE='https://linetrap.pages.dev';
+const VERSION='1.3.0', SITE='https://linetrap.pages.dev';
 /* accept only well-formed values: the same path serves stored and imported saves */
 function hydrate(r){
   const b=blank(), num=(v,d=0)=>Number.isFinite(+v)?Math.max(0,+v):d;
@@ -282,6 +282,10 @@ async function loadSfx(progress){
   const O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O)return;
   const dec=new O(1,1,44100), keys=SFX?Object.keys(SFX):SFXKEYS; let n=0;
   await Promise.all(keys.map(k=>new Promise(res=>{ const done=()=>{progress(++n/keys.length);res()}; audioData(SFX,'sfx',k).then(d=>dec.decodeAudioData(d,b=>{BUF[k]=b;done()},done)).catch(done) })));
+}
+async function preloadMusic(name){
+  const O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O||MUSBUF[name])return;
+  try{const d=await audioData(MUSIC,'music',name); await new Promise(r=>new O(1,1,44100).decodeAudioData(d,b=>{MUSBUF[name]=b;r()},r))}catch(_){}
 }
 function volumes(){if(!AC)return;sfx.gain.value=SV.opts.sfx/100;mus.gain.value=SV.opts.music/100*.6}
 function initAudio(){
@@ -1259,15 +1263,27 @@ function frame(now){
   if(state!=='paused'&&state!=='level')fade(dt);
   if(state!=='boot'){render(); musicTick()}
 }
+const TIPS=['القوتان ذواتا اللون الواحد تندمجان في المستوى 2','كلما كبرت الحلقة وأحاطت بكائنات أكثر، زادت المكافأة','أغلق حلقتك قبل أن تقطعها الأسماك الحمراء','الزعيم المدرّع لا يُصاب إلا حين يفتح درعه، فانتظر اللحظة','تتضاعف السلسلة كلما فجّرت بسرعة، فلا تتوقف','غوصة اليوم بحر واحد لكل اللاعبين وبلا مهارات دائمة','كل زيّ يغيّر شكل غوّاصك وأثره داخل اللعب','صدّر رمز تقدمك من الإعدادات لتحفظه من الضياع','فتح الأعماق الأصعب يمنحك لآلئ أكثر','حين تظهر قائمة القوى، يتوقف الزمن إلى أن تختار'];
 async function boot(){
-  const bar=$('bootbar').firstElementChild, msg=$('bootmsg'), wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const set=v=>bar.style.transform=`scaleX(${v})`;
-  msg.textContent='نحمّل الخطوط'; try{await Promise.all(['400 16px Alx','800 16px Alx','400 16px Lal'].map(f=>document.fonts.load(f,'حلقة1')))}catch(_){} set(.15); await wait(200);
-  msg.textContent='نحمّل الأصوات'; await loadSfx(k=>set(.15+k*.55));
-  msg.textContent='نرسم قاع المحيط'; ['#3df0d0','#ff6f59','#ffc65c','#6fb8ff','#ffffff','#ff4d6d','#a5f08a','#eefdf9','#7fe9e0'].forEach(glow); resize(); set(.85); await wait(250);
-  msg.textContent='نوقظ الكائنات'; new ResizeObserver(resize).observe(cv); requestAnimationFrame(frame); set(1); await wait(350);
+  const bar=$('bootbar').firstElementChild, msg=$('bootmsg'), pct=$('bootpct'), wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const loop=$('loop'), head=$('lhead'), lglow=$('lglow'), L=loop.getTotalLength(); loop.style.strokeDasharray=L; loop.style.strokeDashoffset=L;
+  $('bootver').textContent='v'+VERSION+' · @x150ll';
+  let shown=0, target=0; const t0=performance.now();
+  const set=v=>{target=Math.max(target,Math.min(1,v))};
+  /* the bar eases toward the real progress, so a fast load still reads as a smooth fill */
+  const tick=()=>{shown+=(target-shown)*.12; if(target-shown<.002)shown=target; bar.style.transform=`scaleX(${shown})`; pct.textContent=Math.round(shown*100)+'%';
+    const v=Math.min(shown,.995); loop.style.strokeDashoffset=L*(1-v); const pt=loop.getPointAtLength(L*v); head.setAttribute('cx',pt.x); head.setAttribute('cy',pt.y); lglow.setAttribute('cx',pt.x); lglow.setAttribute('cy',pt.y);
+    if(shown<1||state==='boot')requestAnimationFrame(tick)};
+  tick();
+  let ti=Math.floor(Math.random()*TIPS.length); const tip=$('boottip'); const nextTip=()=>{tip.classList.remove('in'); setTimeout(()=>{tip.textContent='نصيحة: '+TIPS[ti++%TIPS.length]; tip.classList.add('in')},260)}; nextTip(); const tipT=setInterval(nextTip,3200);
+  msg.textContent='نحمّل الخطوط'; try{await Promise.all(['400 16px Alx','800 16px Alx','400 16px Lal'].map(f=>document.fonts.load(f,'حلقة1')))}catch(_){} set(.12);
+  msg.textContent='نحمّل المؤثرات الصوتية'; await loadSfx(k=>set(.12+k*.5));
+  msg.textContent='نحمّل الموسيقى'; await preloadMusic('menu'); set(.78);
+  msg.textContent='نرسم قاع المحيط'; ['#3df0d0','#ff6f59','#ffc65c','#6fb8ff','#ffffff','#ff4d6d','#a5f08a','#eefdf9','#7fe9e0','#8fd3ff'].forEach(glow); resize(); set(.9); await wait(180);
+  msg.textContent='نوقظ الكائنات'; new ResizeObserver(resize).observe(cv); requestAnimationFrame(frame); set(1);
+  await wait(Math.max(300,2000-(performance.now()-t0))); /* long enough to see the loop close */
   syncClock().then(()=>{try{save()}catch(_){}});
-  msg.textContent='نصيحة: القوتان ذواتا اللون الواحد تندمجان في المستوى 2'; $('bootbar').hidden=true; $('enter').hidden=false;
+  clearInterval(tipT); $('boot').classList.add('ready'); msg.textContent='كل شيء جاهز'; $('bootbar').hidden=true; $('enter').hidden=false;
 }
 $('enter').onclick=()=>{initAudio(); snd.enter(); if(!restoreRun())hub()};
 boot();
