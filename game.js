@@ -9,7 +9,7 @@ const KEY='linetrap-save', OLDKEY='halqa-save';
 const blank=()=>({name:'غوّاص',ava:0,xp:0,pearls:0,skills:{},ach:{},hist:[],divers:{0:1},diver:0,mode:'dive',found:{},seen:{},tut:0,
   stats:{runs:0,kills:0,loops:0,bestScore:0,bestLoop:0,bestTime:0,time:0,bosses:0,maxCombo:0,maxLevel:1,fusions:0,b0:0,b1:0,b2:0,b3:0,b4:0,b5:0,b6:0,b7:0,elites:0,depthBoss:0,dailies:0,missions:0,chests:0,items:0,rushBest:0,bossBest:0},
   opts:{music:60,sfx:80,shake:true,sens:160},
-  depth:0,maxDepth:0,mods:[],used:{},skin:0,skins:{0:1},streak:{n:0,best:0,last:0,claimed:0},clk:{max:0,srv:0},dq:{d:0,p:{},c:{},done:0,best:0,sc:0}});
+  depth:0,maxDepth:0,mods:[],used:{},skin:0,skins:{0:1},streak:{n:0,best:0,last:0,claimed:0},clk:{max:0,srv:0},dq:{d:0,p:{},c:{},done:0,best:0,sc:0,bonus:0,m:[]}});
 const VERSION='1.2.0', SITE='https://linetrap.pages.dev';
 /* accept only well-formed values: the same path serves stored and imported saves */
 function hydrate(r){
@@ -32,7 +32,7 @@ function hydrate(r){
   s.used=nums(r.used); s.skins={0:1,...nums(r.skins)}; s.skin=Math.min(SKINS.length-1,num(r.skin))|0; if(!s.skins[s.skin])s.skin=0;
   const k=r.clk||{}; s.clk={max:num(k.max),srv:num(k.srv)};
   const t=r.streak||{}; s.streak={n:num(t.n),best:num(t.best),last:num(t.last),claimed:num(t.claimed)};
-  const q=r.dq||{}; s.dq={d:num(q.d),p:nums(q.p),c:nums(q.c),done:num(q.done),best:num(q.best),sc:num(q.sc)};
+  const q=r.dq||{}; s.dq={d:num(q.d),p:nums(q.p),c:nums(q.c),done:num(q.done),best:num(q.best),sc:num(q.sc),bonus:num(q.bonus)?1:0,m:(Array.isArray(q.m)?q.m:[]).filter(i=>typeof i==='string'&&MISSIONS.flat().some(x=>x[0]===i)).slice(0,4)};
   if(s.skills.start>2)s.skills.start=2; if(!s.divers[s.diver])s.diver=0;
   return s;
 }
@@ -186,10 +186,24 @@ const dailyPlan=id=>{const r=seeded(id*7+13), pick=a=>a.splice(Math.floor(r()*a.
 const ZONE_COUNT=6;
 /* missions: id, name, kind(sum over the day / best in one run), run key, goal, reward */
 const MISSIONS=[
- [['kills','أسقط 150 كائناً','sum','kills',150,90],['loops','أغلق 25 حلقة','sum','loops',25,90],['time','اصمد 4 دقائق في جولة','max','time',240,100],['picked','اجمع 3 هدايا','sum','picked',3,90]],
- [['bestLoop','فجّر 8 كائنات بحلقة واحدة','max','best',8,150],['combo','اصنع سلسلة من 12','max','maxCombo',12,150],['boss1','أسقط زعيماً','sum','bosses',1,160],['fuse','اصنع اندماجين','sum','fusions',2,160],['chest','اصطد سمكتي كنز','sum','chests',2,150]],
- [['boss3','أسقط 3 زعماء','sum','bosses',3,300],['bigloop','فجّر 15 كائناً بحلقة','max','best',15,300],['score','اجمع 40000 نقطة في جولة','max','score',40000,280],['long','اصمد 9 دقائق في جولة','max','time',540,320],['elite','أسقط 15 نخبة','sum','elites',15,300]]];
-const dayMissions=id=>{const r=seeded(id*31+5); return MISSIONS.map(l=>l[Math.floor(r()*l.length)])};
+ /* سهلة */
+ [['kills','أسقط 150 كائناً','sum','kills',150,90],['loops','أغلق 25 حلقة','sum','loops',25,90],['time','اصمد 4 دقائق في جولة','max','time',240,100],['picked','اجمع 3 هدايا','sum','picked',3,90],
+  ['lv6','اصل إلى المستوى 6 في جولة','max','lv',6,90],['kd','أسقط 40 قنديلاً هائماً','sum','k_drift',40,90],['kt','أسقط 30 سمكة من السرب','sum','k_tiny',30,90],['ks','أسقط 12 صدفة مدرّعة','sum','k_shell',12,100],
+  ['pw4','اجمع 4 قوى في جولة','max','powers',4,100],['sc10','اجمع 10000 نقطة في جولة','max','score',10000,100],['lp60','أغلق 60 حلقة','sum','loops',60,110],['kg','أسقط 10 أشباح','sum','k_ghost',10,100]],
+ /* متوسطة */
+ [['bestLoop','فجّر 8 كائنات بحلقة واحدة','max','best',8,150],['combo','اصنع سلسلة من 12','max','maxCombo',12,150],['boss1','أسقط زعيماً','sum','bosses',1,160],['fuse','اصنع اندماجين','sum','fusions',2,160],['chest','اصطد سمكتي كنز','sum','chests',2,150],
+  ['lv9','اصل إلى المستوى 9 في جولة','max','lv',9,150],['kp','أسقط 20 منتفخاً','sum','k_puff',20,150],['ksq','أسقط 6 حبّارات','sum','k_squid',6,160],['kme','أسقط 5 شافين','sum','k_mender',5,160],['clean','اصمد دقيقتين دون أن تُصاب','max','clean',120,170],
+  ['cast','استخدم مهارة نشطة 5 مرات','sum','casts',5,150,'cast'],['dsc','اجمع 15000 نقطة في غوصة اليوم','max','dscore',15000,170,'daily']],
+ /* صعبة */
+ [['boss3','أسقط 3 زعماء','sum','bosses',3,300],['bigloop','فجّر 15 كائناً بحلقة','max','best',15,300],['score','اجمع 40000 نقطة في جولة','max','score',40000,280],['long','اصمد 9 دقائق في جولة','max','time',540,320],['elite','أسقط 15 نخبة','sum','elites',15,300],
+  ['zone3','اصل إلى المنطقة الرابعة','max','zone',3,300],['combo25','اصنع سلسلة من 25','max','maxCombo',25,320],['kur','أسقط 25 قنفذاً شائكاً','sum','k_urchin',25,300],['clean4','اصمد 4 دقائق دون إصابة','max','clean',240,340],['pw6','املأ كل خاناتك الست بقوى','max','powers',6,300],['fz4','اصنع 4 اندماجات في جولة','max','fusions',4,320]],
+ /* نادرة */
+ [['boss5','أسقط 5 زعماء في جولة','max','bosses',5,500],['sc100','اجمع 100000 نقطة في جولة','max','score',100000,520],['marathon','اصمد 14 دقيقة في جولة','max','time',840,560],['cl6','اصنع سلسلة من 40','max','maxCombo',40,520],['elite30','أسقط 30 نخبة في جولة','max','elites',30,540],['loop25','فجّر 25 كائناً بحلقة','max','best',25,550],['dsc2','اجمع 60000 نقطة في غوصة اليوم','max','dscore',60000,560,'daily'],['clean7','اصمد 7 دقائق دون إصابة','max','clean',420,600]]];
+const ownsActive=()=>['pulse','frost','vortex'].some(k=>(SV.skills[k]||0)>0);
+const pickMissions=(id,cast)=>{const r=seeded(id*31+5); return MISSIONS.map(l=>{const o=l.filter(x=>cast||x[6]!=='cast'); return o[Math.floor(r()*o.length)]})};
+/* the day's set is fixed the first time it is seen, so buying a skill midday cannot swap a mission */
+const dayMissions=id=>{const q=SV.dq; if(q.d===id&&q.m&&q.m.length){const all=MISSIONS.flat(); const l=q.m.map(i=>all.find(x=>x[0]===i)).filter(Boolean); if(l.length===MISSIONS.length)return l} return pickMissions(id,ownsActive())};
+const DAY_BONUS=350;
 const streakReward=n=>60+Math.min(n,30)*15+({7:500,14:1200,30:3000,60:6000,100:12000}[n]||0);
 
 /* load the save last: hydrate() needs every table above */
@@ -362,7 +376,7 @@ function newRun(){
   const hp=Math.max(1,(mods.frail?2:4+sk('heart')+D.hp+dif.hearts));
   G={mode,depth,mods,dif,pw,plan,elites:0,hz:{cur:0,cn:11,dir:1,gn:5,gy:[],sn:6,st:[],fa:0},t:0,score:0,hp,maxhp:hp,lv:1,xp:0,need:7,p:{x:W/2,y:H*.62,tx:W/2,ty:H*.62},trail:[],len:0,en:[],pearls:[],items:[],shots:[],mines:[],vortex:[],orbs:[],up:{},fz:new Set(),
      spawn:.5,wave:18,waves:0,boss:null,nextBoss:mode==='boss'?5:60,bosses:0,bk:[0,0,0,0,0,0,0,0],zone:DAILY?plan.zone:0,item:14,gold:32,chests:0,picked:0,
-     guard:0,seenAt:{},best:0,kills:0,loops:0,combo:0,maxCombo:0,fusions:0,got:0,comboT:0,shake:0,flash:0,stop:0,slow:0,freeze:0,inv:0,grace:0,hint:SV.stats.loops<3,
+     guard:0,seenAt:{},best:0,kills:0,loops:0,combo:0,maxCombo:0,fusions:0,got:0,comboT:0,shake:0,flash:0,stop:0,slow:0,freeze:0,inv:0,grace:0,hurts:0,cleanT:0,cleanBest:0,kt:{},casts:0,hint:SV.stats.loops<3,
      shield:false,shieldT:0,revive:sk('revive')>0,cd:{pulse:0,frost:0,vortex:0},tut:null,auto:{missile:1,nova:3,laser:2,strike:2},achT:0,regen:0,vk:0,pending:sk('headstart')+(mode==='boss'?3:0),rerolls:sk('reroll')};
   for(const k in UP)G.up[k]=0; for(const k in D.up)G.up[k]=D.up[k]; G.edge=sk('edge'); G.xpMul=1+pas('xp'); if(mods.hungry)G.need=Math.round(G.need*1.4);
   fx.length=texts.length=rings.length=bolts.length=polys.length=timers.length=0;
@@ -386,7 +400,7 @@ function damage(e,d,quiet){
   if(Math.random()<G.up.crit*.12+sk('crit')*.05+pas('crit')){d*=2; if(!quiet)say(e.x,e.y-e.r,'حرج','#ffc65c',26,.5)}
   e.hp-=d; e.hit=.16;
   if(e.hp>0){ snd.clink(); burst(e.x,e.y,'#eefdf9',7,200); return false }
-  e.dead=true; const boss=e.type==='boss';
+  e.dead=true; const boss=e.type==='boss'; if(!boss&&e.type!=='orb')G.kt[e.type]=(G.kt[e.type]||0)+1;
   burst(e.x,e.y,e.col,boss?240:e.type==='orb'?6:16,boss?700:340); if(rings.length<60)rings.push({x:e.x,y:e.y,r:e.r,v:300,l:.35,col:e.col}); snd.pop(G.combo);
   if(e.type!=='orb'){
     G.kills++; pearlDrop(e.x,e.y,boss?22:e.type==='shell'||e.type==='crab'?3:1);
@@ -465,7 +479,7 @@ function release(){const p=G.p,T=G.trail; if(state!=='play')return; addPoint(p.t
 /* defeating enough bosses at your deepest tier opens the next one */
 function unlockDepth(){ if(DAILY||G.depth!==SV.maxDepth||SV.maxDepth>=5)return; if(G.bosses>=(G.mode==='boss'?3:2)){SV.maxDepth++; save(); later(2,()=>{toast('عمق جديد',DEPTHS[SV.maxDepth][0]); snd.ach()})} }
 function hurt(){
-  if(G.inv>0)return;
+  if(G.inv>0)return; G.hurts++; G.cleanBest=Math.max(G.cleanBest,G.cleanT); G.cleanT=0;
   if(G.shield){G.shield=false;G.shieldT=shieldTime();G.inv=1.1;G.shake+=10;snd.clink();rings.push({x:G.p.x,y:G.p.y,r:20,v:520,l:.45,col:'#6fb8ff'}); if(has('core')){blast(G.p.x,G.p.y,240,4,'#6fb8ff');heal()} hud();return}
   G.hp-=1+(G.pw>.5&&G.t>540?1:0)+(G.pw>.5&&G.t>780?1:0); G.inv=1.6+sk('iframe')*.4+pas('iframe'); G.shake+=18; G.flash=.25; G.combo=0; snd.hurt(); burst(G.p.x,G.p.y,'#ff6f59',40,380); G.trail=[]; G.len=0; hud();
   if(sk('wrath'))blast(G.p.x,G.p.y,120+sk('wrath')*80,2,'#ff6f59');
@@ -476,7 +490,7 @@ function hurt(){
 /* active skills (bought in the skill tree) */
 const ACTIVE={pulse:{n:'النبضة',cd:()=>[0,20,15,11][sk('pulse')]},frost:{n:'التجميد',cd:()=>36-sk('frostC')*4},vortex:{n:'الدوّامة',cd:()=>[0,24,19,14][sk('vortex')]}};
 function cast(k){
-  if(state!=='play'||!sk(k)||G.cd[k]>0)return; G.cd[k]=ACTIVE[k].cd(); G.shake+=8;
+  if(state!=='play'||!sk(k)||G.cd[k]>0)return; G.casts++; G.cd[k]=ACTIVE[k].cd(); G.shake+=8;
   if(k==='pulse'){snd.pulse(); G.flash=.3; blast(G.p.x,G.p.y,250+sk('pulseR')*60,2+G.up.power+G.edge,'#3df0d0')}
   if(k==='frost'){G.freeze=1.2+sk('frost')*.6; snd.freeze(); G.flash=.3; say(W/2,H*.4,'تجمّد البحر','#6fb8ff',44,1)}
   if(k==='vortex'){snd.vortex(); G.vortex.push({x:G.p.x,y:clamp(G.p.y-170,100,H-100),r:360+sk('vortexR')*90,l:2.2,dmg:sk('vortexR')?sk('vortexR'):0})}
@@ -536,7 +550,7 @@ function easeIn(){
 }
 function update(dt){
   if(G.grace>0){G.grace-=dt; const k=1-Math.max(0,G.grace)/1.4; dt*=.3+.7*k*k}
-  G.t+=dt; G.inv-=dt; if((G.comboT-=dt)<=0)G.combo=0;
+  G.t+=dt; G.cleanT+=dt; G.inv-=dt; if((G.comboT-=dt)<=0)G.combo=0;
   for(const k in G.cd)G.cd[k]-=dt; G.freeze-=dt;
   if(shieldTime()&&!G.shield&&(G.shieldT-=dt)<=0){G.shield=true;snd.clink();hud()}
   if(sk('regen')&&(G.regen+=dt)>=[0,100,80,60][sk('regen')]){G.regen=0;heal()}
@@ -1044,11 +1058,11 @@ function importSave(){ask('استعادة التقدم','الصق رمزك هن�
   catch(e){snd.error(); toast('رمز غير صالح','تأكد من نسخه كاملاً دون تعديل')}},{box:''})}
 
 /* ---- days, streaks and missions ---- */
-function today(){const id=dayId(); if(SV.dq.d!==id)SV.dq={d:id,p:{},c:{},done:0,best:0,sc:0}; return id}
+function today(){const id=dayId(); if(SV.dq.d!==id)SV.dq={d:id,p:{},c:{},done:0,best:0,sc:0,bonus:0,m:pickMissions(id,ownsActive()).map(x=>x[0])}; return id}
 function liveStreak(){const id=dayId(), s=SV.streak; return s.last===id||s.last&&dayBefore(id)===s.last?s.n:0}
 function touchStreak(){const id=today(), s=SV.streak; if(s.last===id)return; s.n=s.last&&dayBefore(id)===s.last?s.n+1:1; s.last=id; s.best=Math.max(s.best,s.n)}
 function dayPending(){const id=dayId(), s=SV.streak, q=SV.dq.d===id?SV.dq:{p:{},c:{},done:0};
-  return (s.last===id&&s.claimed!==id)||dayMissions(id).some(m=>(q.p[m[0]]||0)>=m[4]&&!q.c[m[0]])}
+  return (s.last===id&&s.claimed!==id)||dayMissions(id).some(m=>(q.p[m[0]]||0)>=m[4]&&!q.c[m[0]])||(q.d===id&&!q.bonus&&dayMissions(id).every(m=>q.c[m[0]]))}
 function endOfDay(run,wasDaily){
   const id=today(), q=SV.dq, notes=[]; touchStreak();
   for(const [mid,,kind,key,goal] of dayMissions(id)){const v=run[key]||0, was=(q.p[mid]||0)>=goal; q.p[mid]=kind==='sum'?(q.p[mid]||0)+v:Math.max(q.p[mid]||0,v); if(!was&&q.p[mid]>=goal)notes.push('أنجزت مهمة يومية. استلم مكافأتها من تبويب اليوم')}
@@ -1062,7 +1076,7 @@ function end(timeUp){
   const before=acct().l;
   for(const k in st)if(k in rs)st[k]=rs[k]; st.runs++;
   SV.pearls+=pearls; SV.xp+=xp; SV.hist=[...SV.hist,{s:G.score,t:G.t|0}].slice(-12);
-  const notes=endOfDay({kills:G.kills,loops:G.loops,best:G.best,maxCombo:G.maxCombo,time:G.t,bosses:G.bosses,fusions:G.fusions,chests:G.chests,picked:G.picked,score:G.score,elites:G.elites},wasDaily);
+  const notes=endOfDay({kills:G.kills,loops:G.loops,best:G.best,maxCombo:G.maxCombo,time:G.t,bosses:G.bosses,fusions:G.fusions,chests:G.chests,picked:G.picked,score:G.score,elites:G.elites,lv:G.lv,powers:owned().length,casts:G.casts,clean:Math.max(G.cleanBest,G.cleanT),zone:G.zone,dscore:wasDaily?G.score:0,...Object.fromEntries(Object.entries(G.kt).map(([k,v])=>['k_'+k,v]))},wasDaily);
   save();
   lastRun={score:G.score,best:G.best,time:mmss(G.t),daily:wasDaily};
   DAILY=false; Math.random=REAL_RANDOM;
@@ -1095,7 +1109,8 @@ const PAGES={
     const week=Array.from({length:7},(_,i)=>`<i class="${i<(n%7||(n?7:0))?'on':''}"></i>`).join('');
     const miss=ms.map(([mid,name,kind,key,goal,r])=>{const v=Math.min(goal,Math.floor(q.p[mid]||0)), done=v>=goal, got=q.c[mid];
       return `<div class="panel row ${got?'done':''}"><div class="badge">${svg(got||done?ICON.check:ICON.cup)}</div><div class="grow"><b>${name}</b>${got?'':`<div class="bar gold" style="height:5px"><i style="transform:scaleX(${v/goal})"></i></div><small>${key==='time'?mmss(v)+' من '+mmss(goal):v+' من '+goal}</small>`}</div>
-        ${got?'<div class="num">تم</div>':`<button class="buy" data-claim="${mid}" ${done?'':'disabled'}>${r} <i class="pearl"></i></button>`}</div>`}).join('');
+        ${got?'<div class="num">تم</div>':`<button class="buy" data-claim="${mid}" ${done?'':'disabled'}>${r} <i class="pearl"></i></button>`}</div>`}).join('')+(()=>{const all=ms.every(m=>q.c[m[0]]);
+      return `<div class="panel row bonus ${q.bonus?'done':''}"><div class="badge">${svg(ICON.chest||ICON.cup)}</div><div class="grow"><b>مكافأة اليوم الكامل</b><small>أنجز المهام الأربع كلها واستلم مكافأتها</small></div><button class="buy" data-bonus ${all&&!q.bonus?'':'disabled'}>${q.bonus?'تم':DAY_BONUS+' <i class="pearl"></i>'}</button></div>`})();
     return `<div class="wrap"><h3>سلسلة الأيام</h3>
       <div class="panel streak"><div class="row"><div class="badge flame">${svg(ICON.flame)}</div><div class="grow"><b>${n} ${n===1?'يوم':'أيام'} متتالية</b><small>أطول سلسلة لك ${s.best}. العب كل يوم لتكبر</small></div>
         <button class="buy" data-streak ${can?'':'disabled'}>${s.claimed===id?'استُلمت':s.last===id?rw+' <i class="pearl"></i>':'العب اليوم'}</button></div>
@@ -1142,6 +1157,7 @@ $('page').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const d=
   else if('prep' in d){snd.ui();about('prep')}
   else if('daily' in d){start(true)}
   else if('streak' in d){const id=dayId(), s=SV.streak; if(s.last===id&&s.claimed!==id){const r=streakReward(s.n); s.claimed=id; SV.pearls+=r; save(); snd.coins(); toast('سلسلة '+s.n+' يوم','+'+r+' لؤلؤة'); page()}}
+  else if('bonus' in d){const q=SV.dq; if(q.d===dayId()&&!q.bonus&&dayMissions(q.d).every(m=>q.c[m[0]])){q.bonus=1; SV.pearls+=DAY_BONUS; save(); snd.coins(); toast('يوم كامل','+'+DAY_BONUS+' لؤلؤة'); page(); topbar()}}
   else if(d.claim){const q=SV.dq, m=dayMissions(dayId()).find(x=>x[0]===d.claim); if(m&&(q.p[m[0]]||0)>=m[4]&&!q.c[m[0]]){q.c[m[0]]=1; SV.pearls+=m[5]; SV.stats.missions++; save(); snd.coins(); toast('مهمة منجزة','+'+m[5]+' لؤلؤة'); checkAch({...SV.stats,...derived()}); page()}}
   else if(d.skin){const i=+d.skin; if(SV.skins[i]){SV.skin=i;snd.ui()} else {buying('لون الخيط «'+SKINS[i][0]+'»',SKINS[i][2],()=>{SV.pearls-=SKINS[i][2];SV.skins[i]=1;SV.skin=i;snd.buy();checkAch({...SV.stats,...derived()});save();page();topbar()});return} save();page()}
   else if(d.about){snd.ui();about(d.about)}
