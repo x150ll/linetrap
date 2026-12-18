@@ -287,41 +287,72 @@ async function preloadMusic(name){
   const O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O||MUSBUF[name])return;
   try{const d=await audioData(MUSIC,'music',name); await new Promise(r=>new O(1,1,44100).decodeAudioData(d,b=>{MUSBUF[name]=b;r()},r))}catch(_){}
 }
-function volumes(){if(!AC)return;sfx.gain.value=SV.opts.sfx/100;mus.gain.value=SV.opts.music/100*.6}
+/* ---- the mix ----
+   Every effect is levelled to a target (AIM, loudest 50 ms RMS in dBFS) from its measured level (RAW), so a call's volume
+   means "relative to its role" and one sound can never jump out by accident. */
+const RAW={ach:[-11.7,-3.4],alert:[-12.3,-3.4],big:[-9.4,-.9],bossdie:[-8.4,-1.7],bossdrop:[-7.6,-.7],buy:[-20,-3.4],clink:[-18.3,-3.4],coins:[-16.5,-3.5],cut:[-19.3,-3.3],die:[-13.6,-2.9],enter:[-9.5,-.8],error:[-12,-3.4],firework:[-21.1,-.6],freeze:[-12.3,-.6],fuse:[-9.4,-.9],heal:[-13,-3.5],huge:[-12.5,-.5],hurt:[-15.5,-3.6],item:[-13.6,-1.3],level:[-12.8,-3.4],loop:[-15.8,-3.3],pearl:[-24.5,-3.1],pop1:[-18.2,-3.4],pop2:[-17.8,-3.4],pop3:[-21.6,-3.4],pulse:[-8,-3.4],record:[-17.8,-1.8],riser:[-12.5,-1.2],shot:[-11.8,-.5],spark:[-16.1,-.1],tab:[-22,-3.5],ui:[-18.3,-3.3],vortex:[-12.1,-.2],wave:[-11.5,.1],zap:[-10.9,-3.4]};
+const AIM={pop1:-16,pop2:-16,pop3:-16,loop:-17,clink:-22,pearl:-22,cut:-18,hurt:-11,die:-10,zap:-18,shot:-22,ui:-24,tab:-26,buy:-17,coins:-16,ach:-13,error:-15,alert:-13,level:-11,fuse:-9,big:-10,huge:-8,spark:-18,wave:-12,enter:-11,record:-9,heal:-14,item:-14,freeze:-12,pulse:-9,vortex:-12,riser:-14,bossdrop:-8,bossdie:-8,firework:-16};
+const NORM={}; for(const k in RAW)NORM[k]=Math.min(Math.pow(10,((AIM[k]??RAW[k][0])-RAW[k][0])/20),Math.pow(10,(-1-RAW[k][1])/20)); /* never past -1 dBFS */
+const DETUNE={loop:1,cut:1,hurt:1,clink:1,zap:1,error:1}; /* small random pitch drift on sounds that repeat, so they do not machine-gun */
+let musFilter,musDuck,musDim;
+function volumes(){if(!AC)return;sfx.gain.value=SV.opts.sfx/100;mus.gain.value=SV.opts.music/100*.3}
 function initAudio(){
   if(AC){AC.resume();return}
   const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
-  AC=new C(); const comp=AC.createDynamicsCompressor(); comp.connect(AC.destination);
-  sfx=AC.createGain(); sfx.connect(comp); mus=AC.createGain(); mus.connect(comp); volumes();
+  AC=new C();
+  const lim=AC.createDynamicsCompressor(); lim.threshold.value=-2; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=.001; lim.release.value=.09; lim.connect(AC.destination);
+  const bus=AC.createDynamicsCompressor(); bus.threshold.value=-14; bus.knee.value=12; bus.ratio.value=3; bus.attack.value=.006; bus.release.value=.16; bus.connect(lim);
+  sfx=AC.createGain(); sfx.connect(bus);
+  musFilter=AC.createBiquadFilter(); musFilter.type='lowpass'; musFilter.frequency.value=20000; musDuck=AC.createGain(); musDim=AC.createGain(); mus=AC.createGain();
+  musFilter.connect(musDuck); musDuck.connect(musDim); musDim.connect(mus); mus.connect(bus); volumes();
 }
 function play(k,vol=1,rate=1,delay=0){
-  if(!AC||!BUF[k])return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=BUF[k]; s.playbackRate.value=rate; g.gain.value=vol; s.connect(g); g.connect(sfx); s.start(AC.currentTime+delay);
+  if(!AC||!BUF[k])return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=BUF[k]; s.playbackRate.value=rate*(DETUNE[k]?1+(Math.random()-.5)*.07:1); g.gain.value=vol*(NORM[k]??1); s.connect(g); g.connect(sfx); s.start(AC.currentTime+delay);
 }
 const lastPlay={};
 function playT(k,gap,vol,rate){ if(!AC)return; const n=AC.currentTime; if(n-(lastPlay[k]||-9)<gap)return; lastPlay[k]=n; play(k,vol,rate) }
+/* big moments pull the music down for a moment so they land */
+function duck(db,dur){ if(!AC)return; const t=AC.currentTime, g=musDuck.gain, lo=Math.pow(10,db/20); g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(lo,t+.05); g.setValueAtTime(lo,t+.05+dur*.4); g.linearRampToValueAtTime(1,t+.05+dur) }
 const STEPS=[0,2,4,7,9,12,14,16,19,21,24];
 const snd={
   pop(i){ if(!AC)return; const n=AC.currentTime; if(n-popT>.4)popN=0; const t=Math.max(n,popT+.04); if(t>n+.45)return; popT=t; popN++;
-    play(['pop1','pop2','pop3'][popN%3],.55,Math.pow(2,STEPS[Math.min(popN+(i>>1),10)]/12),t-n) },
-  loop(n){ play('loop',.6,1+Math.min(n,10)*.04); if(n)play('clink',.3,.8) },
-  big(){ play('big',.8); play('spark',.5,1,.05) }, huge(){ play('huge',1); play('spark',.7,.8,.08) },
-  hurt(){ play('hurt',1) }, die(){ play('die',.9) }, cut(){ playT('cut',.15,.6,1.3) },
-  pick(){ playT('pearl',.05,.22,1.5+Math.random()*.5) }, level(){ play('level',.8) }, fuse(){ play('fuse',1); play('spark',.6,1,.1) },
-  zap(){ playT('zap',.12,.35,1.2) }, boss(){ play('riser',.6); play('bossdrop',1,1,1.4) }, bossDie(){ play('bossdie',1); play('firework',.6,1,.3) },
-  bossAct(){ playT('bossdrop',.8,.35,1.4) }, wave(){ play('wave',.8) }, clink(){ playT('clink',.07,.4,1.4) },
-  ui(){ play('ui',.6) }, tab(){ play('tab',.6) }, buy(){ play('buy',.7) }, ach(){ playT('ach',.6,.6) }, alert(){ play('alert',.7) }, error(){ play('error',.5) },
-  enter(){ play('enter',.8) }, record(){ play('record',.9) }, heal(){ play('heal',.7) }, item(){ play('item',.8) }, coins(){ play('coins',.7) },
-  freeze(){ play('freeze',.9); play('spark',.4,.6) }, pulse(){ play('pulse',1); play('big',.4,1.3) }, vortex(){ play('vortex',.9,.8) }, shot(){ playT('shot',.2,.2,1.8) }
+    play(['pop1','pop2','pop3'][popN%3],1,Math.pow(2,STEPS[Math.min(popN+(i>>1),10)]/12),t-n) },
+  loop(n){ play('loop',1,1+Math.min(n,10)*.04); if(n)play('clink',1,.8) },
+  big(){ play('big',1); play('spark',.8,1,.05); duck(-3,.6) }, huge(){ play('huge',1); play('spark',1,.8,.08); duck(-5,.9) },
+  hurt(){ play('hurt',1) }, die(){ play('die',1); duck(-8,1.6) }, cut(){ playT('cut',.15,1,1.3) },
+  pick(){ playT('pearl',.05,1,1.5+Math.random()*.5) }, level(){ play('level',1); duck(-5,.9) }, fuse(){ play('fuse',1); play('spark',.8,1,.1); duck(-4,.8) },
+  zap(){ playT('zap',.12,1,1.2) }, boss(){ play('riser',1); play('bossdrop',1,1,1.4); duck(-6,1.5) }, bossDie(){ play('bossdie',1); play('firework',1,1,.3); duck(-6,1.8) },
+  bossAct(){ playT('bossdrop',.8,.55,1.4) }, wave(){ play('wave',1) }, clink(){ playT('clink',.07,1,1.4) },
+  ui(){ play('ui',1) }, tab(){ play('tab',1) }, buy(){ play('buy',1) }, ach(){ playT('ach',.6,1); duck(-3,.7) }, alert(){ play('alert',1) }, error(){ play('error',1) },
+  enter(){ play('enter',1) }, record(){ play('record',1); duck(-6,1.6) }, heal(){ play('heal',1) }, item(){ play('item',1) }, coins(){ play('coins',1) },
+  freeze(){ play('freeze',1); play('spark',.6,.6) }, pulse(){ play('pulse',1); play('big',.4,1.3) }, vortex(){ play('vortex',1,.8) }, shot(){ playT('shot',.2,1,1.8) }
 };
-let track='', node=null, gainNode=null, wanted='';
+/* ---- music: each track loops by crossfading its own end into its own start (equal power), which hides mp3 padding gaps ---- */
+let track='', wanted='', segs=[], loopT=0, dimmed=null;
+const CIN=Float32Array.from({length:64},(_,i)=>Math.sin(i/63*Math.PI/2)), COUT=Float32Array.from(CIN,v=>Math.sqrt(Math.max(0,1-v*v)));
+function scheduleLoop(ctx,dest,buf,at,fin,count){
+  const xf=Math.min(3,buf.duration*.05); let prev=null, out=[];
+  const seg=(when,fadeIn)=>{ const s=ctx.createBufferSource(), g=ctx.createGain(); s.buffer=buf; s.connect(g); g.connect(dest); const end=when+buf.duration;
+    g.gain.setValueAtTime(0,when); g.gain.setValueCurveAtTime(CIN,when,fadeIn); g.gain.setValueAtTime(1,end-xf); g.gain.setValueCurveAtTime(COUT,end-xf,xf);
+    s.start(when); s.stop(end+.1); const o={s,g,end,xf}; out.push(o); return o};
+  prev=seg(at,fin); for(let i=1;i<count;i++)prev=seg(prev.end-xf,xf);
+  return {out,xf,next:p=>seg(p.end-xf,xf)};
+}
+function stopLoop(fade){ clearTimeout(loopT); const t=AC.currentTime; for(const o of segs){ try{o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value,t); o.g.gain.linearRampToValueAtTime(0,t+fade); o.s.stop(t+fade+.05)}catch(_){} } segs=[] }
+function startLoop(buf,name){
+  const L=scheduleLoop(AC,musFilter,buf,AC.currentTime+.02,.9,1); segs=L.out.slice();
+  const chain=prev=>{ loopT=setTimeout(()=>{ if(wanted!==name)return; const nx=L.next(prev); segs.push(nx); segs=segs.filter(o=>o.end>AC.currentTime); chain(nx) },Math.max(100,(prev.end-L.xf-AC.currentTime-3)*1000)) };
+  chain(L.out[0]);
+}
 function music(name){
   if(!AC||name===wanted)return; wanted=name;
-  const swap=buf=>{ if(wanted!==name)return; const t=AC.currentTime;
-    if(node){gainNode.gain.setValueAtTime(gainNode.gain.value,t); gainNode.gain.linearRampToValueAtTime(0,t+.8); node.stop(t+.85)}
-    node=AC.createBufferSource(); gainNode=AC.createGain(); node.buffer=buf; node.loop=true; gainNode.gain.setValueAtTime(0,t); gainNode.gain.linearRampToValueAtTime(1,t+.9); node.connect(gainNode); gainNode.connect(mus); node.start(); track=name };
-  if(MUSBUF[name])swap(MUSBUF[name]); else audioData(MUSIC,'music',name).then(d=>AC.decodeAudioData(d,b=>{ for(const k in MUSBUF)if(k!==track)delete MUSBUF[k]; MUSBUF[name]=b; swap(b) },()=>{})).catch(()=>{wanted=''});
+  const go=buf=>{ if(wanted!==name)return; stopLoop(.8); track=name; startLoop(buf,name) };
+  if(MUSBUF[name])go(MUSBUF[name]); else audioData(MUSIC,'music',name).then(d=>AC.decodeAudioData(d,b=>{ for(const k in MUSBUF)if(k!==track)delete MUSBUF[k]; MUSBUF[name]=b; go(b) },()=>{})).catch(()=>{wanted=''});
 }
-function musicTick(){ music(state==='play'||state==='level'||state==='paused' ? (G.boss?'boss':G.mode==='rush'?'rush':'dive') : 'menu') }
+/* paused or choosing a power: the music sinks behind a soft filter */
+function dimMusic(on){ if(!AC||on===dimmed)return; dimmed=on; const t=AC.currentTime; musFilter.frequency.setTargetAtTime(on?700:20000,t,.12); musDim.gain.setTargetAtTime(on?.7:1,t,.15) }
+function musicTick(){ music(state==='play'||state==='level'||state==='paused' ? (G.boss?'boss':G.mode==='rush'?'rush':'dive') : 'menu'); dimMusic(state==='paused'||state==='level') }
+
 /* ---------- canvas, sprites, zones ---------- */
 const cv=$('c'); let ctx=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
