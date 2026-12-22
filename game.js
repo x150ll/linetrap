@@ -10,7 +10,7 @@ const blank=()=>({name:'غوّاص',ava:0,xp:0,pearls:0,skills:{},ach:{},hist:[]
   stats:{runs:0,kills:0,loops:0,bestScore:0,bestLoop:0,bestTime:0,time:0,bosses:0,maxCombo:0,maxLevel:1,fusions:0,b0:0,b1:0,b2:0,b3:0,b4:0,b5:0,b6:0,b7:0,elites:0,depthBoss:0,dailies:0,missions:0,chests:0,items:0,rushBest:0,bossBest:0},
   opts:{music:60,sfx:80,shake:true,sens:160},
   depth:0,maxDepth:0,mods:[],used:{},skin:0,skins:{0:1},streak:{n:0,best:0,last:0,claimed:0},clk:{max:0,srv:0},dq:{d:0,p:{},c:{},done:0,best:0,sc:0,bonus:0,m:[]}});
-const VERSION='1.3.0', SITE='https://linetrap.pages.dev';
+const VERSION='1.4.0', SITE='https://linetrap.pages.dev';
 /* accept only well-formed values: the same path serves stored and imported saves */
 function hydrate(r){
   const b=blank(), num=(v,d=0)=>Number.isFinite(+v)?Math.max(0,+v):d;
@@ -522,14 +522,14 @@ function detonate(Q,echo){
   if(G.up.bolt)zap(c,G.up.bolt*(echo&&has('storm')?2:1));
   if(!echo)for(let i=1;i<=G.up.echo;i++)later(i*.4,()=>detonate(Q,true));
 }
-const comboWindow=()=>2.8+sk('chain')*.7+G.up.rhythm*.8;
+const comboWindow=()=>2.8+sk('chain')*.7+G.up.rhythm*.8+(G.bn&&G.bn.chain||0)*.6;
 /* the deep gets tougher: extra hit points for ordinary creatures */
-const toughness=()=>{const t=G.mode==='rush'?G.t*2:G.t; return Math.floor(Math.max(0,t-120)/130)+Math.floor(Math.max(0,t-400)/22)+G.dif.hp+Math.floor(G.pw*3*Math.min(1,t/200))+Math.floor(G.pw*Math.max(0,t-240)/45)};
+const toughness=()=>{const t=G.mode==='rush'?G.t*2:G.t; return Math.floor(Math.max(0,t-120)/130)+Math.floor(Math.max(0,t-400)/22)+G.dif.hp+Math.floor(G.pw*3*Math.min(1,t/200))+Math.floor(G.pw*Math.max(0,t-240)/45)+Math.floor(Math.max(0,G.lv-14)/3)};
 /* a stronger account meets a harder sea: skills bought make the same minute tougher */
-const eliteP=()=>{const t=G.mode==='rush'?G.t*2:G.t; return clamp(Math.max(0,t-200)/1100+G.dif.elite+(G.mods.elite?.1:0)+G.pw*.12,0,.55)};
+const eliteP=()=>{const t=G.mode==='rush'?G.t*2:G.t; return clamp(Math.max(0,t-200)/1100+G.dif.elite+(G.mods.elite?.1:0)+G.pw*.12+Math.max(0,G.lv-14)*.008,0,.55)};
 const cnt=t=>G.en.reduce((n,e)=>n+(!e.dead&&e.type===t),0);
 function cross(a,b,c,d){const rx=b.x-a.x,ry=b.y-a.y,sx=d.x-c.x,sy=d.y-c.y,den=rx*sy-ry*sx;if(!den)return null;const t=((c.x-a.x)*sy-(c.y-a.y)*sx)/den,u=((c.x-a.x)*ry-(c.y-a.y)*rx)/den;return t>=0&&t<=1&&u>=0&&u<=1?{x:a.x+rx*t,y:a.y+ry*t}:null}
-const maxLen=()=>1050*(1+.2*G.up.thread+.08*sk('line'));
+const maxLen=()=>1050*(1+.2*G.up.thread+.08*sk('line')+(G.bn&&G.bn.len||0)*.15);
 const lenOf=Q=>Q.reduce((a,q,j)=>j?a+Math.hypot(q.x-Q[j-1].x,q.y-Q[j-1].y):0,0);
 function close(Q){ if(area(Q)<=1200)return false; G.hint=false; detonate(Q,false); return true }
 function addPoint(x,y){
@@ -640,7 +640,7 @@ function update(dt){
   const frozen=G.freeze>0, rush=G.mode==='rush', bossMode=G.mode==='boss';
   if(!frozen&&!G.tut){
     if((G.spawn-=dt)<=0){
-      if(G.en.length<Math.min(((rush?36:20)+G.t*.45)*(1+G.pw*.5),G.boss||bossMode?14:90)){
+      if(G.en.length<Math.min(Math.min((rush?36:20)+G.t*.45,rush?70:62)*(1+G.pw*.15),G.boss||bossMode?14:72)){
         const tt=rush?G.t*2.2:G.t, r=Math.random();
         let type=tt>130&&r<.06?'crab':tt>50&&r<.12?'ghost':tt>40&&r<.18?'split':tt>45&&r<.26?'shell':tt>14&&r<.34?'puff':tt>10&&r<.46?'dart':tt>18&&r<.56?'tiny':'drift';
         const r2=Math.random(); if(!G.boss&&!bossMode){ if(tt>80&&r2<.05&&cnt('squid')<3)type='squid'; else if(tt>105&&r2<.09&&cnt('mender')<2)type='mender'; else if(tt>135&&r2<.13&&cnt('urchin')<3)type='urchin' }
@@ -660,7 +660,7 @@ function update(dt){
     if(v.l<=0&&v.dmg)blast(v.x,v.y,110,v.dmg+1,'#8fc2ff') }
   G.vortex=G.vortex.filter(v=>v.l>0);
 
-  const slowF=1-G.up.frost*.09, hard=(1+Math.min(G.t/300,.5)+Math.min(Math.max(0,G.t-400)/300,.9))*G.dif.spd*(G.mods.fast?1.25:1)*(1+G.pw*.18);
+  const slowF=1-G.up.frost*.09, hard=(1+Math.min(G.t/300,.5)+Math.min(Math.max(0,G.t-400)/300,.9))*G.dif.spd*(G.mods.fast?1.25:1)*(1+G.pw*.18)*(1+Math.max(0,G.lv-14)*.012);
   const orbs=G.up.orbit, or=has('halo')?17:9, ORB=[]; for(let i=0;i<orbs;i++){const a=G.t*3.6+i/orbs*TAU, R=has('halo')?108:72; ORB.push({x:p.x+Math.cos(a)*R,y:p.y+Math.sin(a)*R})}
   G.orbs=ORB;
   const Tn0=G.trail;
@@ -991,13 +991,31 @@ const runStats=()=>{const s=SV.stats; return{...derived(),runs:s.runs,kills:s.ki
   rushBest:Math.max(s.rushBest,G.mode==='rush'?G.score:0),bossBest:Math.max(s.bossBest,G.mode==='boss'?G.bosses:0)}};
 function checkAch(s){let n=0,last;for(const a of ACH){const [id,name,,key,goal,rw]=a; if(!SV.ach[id]&&s[key]>=goal){SV.ach[id]=1;SV.pearls+=rw;n++;last=a}} if(n){toast(last[1],'+'+last[5]+' لؤلؤة'+(n>1?` و${n-1} غيرها`:''));snd.ach();save()}}
 
-const needFor=lv=>Math.round(8+12*lv+.6*lv*lv);
+const needFor=lv=>Math.round(10+15*lv+1*lv*lv);
 function levelUp(){
   if(G.pending>0)G.pending--; else {G.xp-=G.need; G.lv++; G.need=Math.round(needFor(G.lv)*(G.mods.hungry?1.4:1))}
   const full=owned().length>=SLOTS;
   const pool=Object.keys(UP).filter(k=>k==='heart'?G.up.heart<UP.heart.max&&(G.maxhp<8||G.hp<G.maxhp):G.up[k]<UP[k].max&&(G.up[k]||!full));
-  if(!pool.length){heal(G.maxhp);addScore(500);return}
+  if(!pool.some(k=>k!=='heart')){snd.level(); show('level'); dealBoons(); hudTick(); return}
   snd.level(); show('level'); deal(pool); hudTick();
+}
+/* once every power is maxed, each level offers a boon that rewards loops, so the sea never turns into pure escape */
+const BOONS=[
+ {k:'edge',n:'حلقة أثقل',d:'كل حلقة ونبضة تضرب +1',c:'#ffc65c',max:6,f(){G.edge++}},
+ {k:'len',n:'خيط أطول',d:'يطول الخيط 15% فتصنع حلقات أكبر',c:'#3df0d0',max:5,f(){}},
+ {k:'chain',n:'سلسلة أطول',d:'يدوم الكومبو 0.6 ثانية أكثر',c:'#8fc2ff',max:5,f(){}},
+ {k:'vigor',n:'نَفَس عميق',d:'قلب إضافي (حتى 8) وشفاء كامل',c:'#ff6f59',max:99,f(){if(G.maxhp<8)G.maxhp++; G.hp=G.maxhp}}];
+function dealBoons(){
+  G.bn=G.bn||{}; const box=$('cards'); box.innerHTML=''; const opened=performance.now();
+  $('slots').textContent='ارتقاء: كل القوى في أقصاها';
+  const pool=BOONS.filter(b=>(G.bn[b.k]||0)<b.max).sort(()=>Math.random()-.5).slice(0,3);
+  if(!pool.length){heal(G.maxhp);addScore(500);show('play');easeIn();hud();return}
+  for(const bo of pool){
+    const b=document.createElement('button'); b.className='card'; b.style.setProperty('--c',bo.c);
+    b.innerHTML=`<span class="head"><span class="ct"><b>${bo.n}</b><em>ارتقاء${G.bn[bo.k]?' '+(G.bn[bo.k]+1):''}</em><span>${bo.d}</span></span></span>`;
+    b.onclick=()=>{ if(performance.now()-opened<350)return; G.bn[bo.k]=(G.bn[bo.k]||0)+1; bo.f(); snd.ui(); show('play'); easeIn(); hud()};
+    box.appendChild(b)}
+  const r=$('reroll'); r.hidden=true;
 }
 function deal(pool){
   const box=$('cards'); box.innerHTML=''; const opened=performance.now(), n=3+sk('fourth');
